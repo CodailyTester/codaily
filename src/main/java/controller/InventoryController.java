@@ -1,8 +1,19 @@
 // Controller
-package com.glucohealth.inventory.controller;
+package controller;
 
 import com.glucohealth.inventory.entity.InventoryItem;
 import com.glucohealth.inventory.service.InventoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import com.example.inventory.dto.ChangeRequest;
+import com.example.inventory.dto.CreateItemRequest;
+import com.example.inventory.dto.SetQuantityRequest;
+import com.example.inventory.entity.InventoryItem;
+import com.example.inventory.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,35 +25,30 @@ import java.util.List;
 @RequiredArgsConstructor
 public class InventoryController {
 
-    private final InventoryService inventoryService;
+    private final InventoryService service;
 
     @PostMapping
-    public ResponseEntity<InventoryItem> createItem(
-            @RequestParam String name,
-            @RequestParam int quantity,
-            @RequestParam String unit
-    ) {
-        return ResponseEntity.ok(inventoryService.createItem(name, quantity, unit));
+    public ResponseEntity<InventoryItem> create(@RequestBody CreateItemRequest req) {
+        return ResponseEntity.ok(service.create(req.getName(), req.getQuantity()));
     }
 
-    @GetMapping
-    public ResponseEntity<List<InventoryItem>> getAllItems() {
-        return ResponseEntity.ok(inventoryService.getAllItems());
+    @PutMapping("/{id}/quantity")
+    public ResponseEntity<InventoryItem> setQuantity(@PathVariable Long id, @RequestBody SetQuantityRequest req) {
+        return ResponseEntity.ok(service.setQuantity(id, req.getQuantity()));
     }
 
     @PostMapping("/{id}/add")
-    public ResponseEntity<InventoryItem> addStock(
-            @PathVariable Long id,
-            @RequestParam int count
-    ) {
-        return ResponseEntity.ok(inventoryService.addStock(id, count));
+    public ResponseEntity<InventoryItem> add(@PathVariable Long id, @RequestBody ChangeRequest req) {
+        return ResponseEntity.ok(service.add(id, req.getDelta()));
     }
 
     @PostMapping("/{id}/remove")
-    public ResponseEntity<InventoryItem> removeStock(
-            @PathVariable Long id,
-            @RequestParam int count
-    ) {
-        return ResponseEntity.ok(inventoryService.removeStock(id, count));
+    public ResponseEntity<InventoryItem> remove(@PathVariable Long id, @RequestBody ChangeRequest req) {
+        return ResponseEntity.ok(service.remove(id, req.getDelta()));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<InventoryItem>> list() {
+        return ResponseEntity.ok(service.list());
     }
 }

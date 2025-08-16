@@ -18,25 +18,39 @@ import java.nio.file.Paths;
 public class ImageUploadService {
 
     private final MealImageRepository repository;
-    private final String uploadDir = "uploads"; // 로컬 저장 경로
 
-    public MealImage uploadImage(MultipartFile file, String uploader) throws IOException {
-        if (file.isEmpty()) {
-            throw new IllegalArgumentException("파일이 비어있습니다.");
+    // 서버 로컬 업로드 디렉토리 (환경변수/설정으로 빼도 됨)
+    private static final String UPLOAD_DIR = "uploads";
+
+    // ✅ 체크리스트: "이미지 파일을 서버에 업로드"
+    public MealImage upload(MultipartFile file, String uploader) throws IOException {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("빈 파일입니다.");
         }
 
-        Files.createDirectories(Paths.get(uploadDir));
+        // 디렉토리 보장
+        Path uploadDir = Paths.get(UPLOAD_DIR);
+        Files.createDirectories(uploadDir);
 
-        String filePath = uploadDir + File.separator + file.getOriginalFilename();
-        Path path = Paths.get(filePath);
-        file.transferTo(path.toFile());
+        String original = file.getOriginalFilename() != null ? file.getOriginalFilename() : "unknown";
+        String ext = "";
+        int dot = original.lastIndexOf('.');
+        if (dot > -1) ext = original.substring(dot);
+        String stored = UUID.randomUUID().toString().replace("-", "") + ext;
 
-        MealImage image = MealImage.builder()
-                .fileName(file.getOriginalFilename())
-                .fileUrl(path.toAbsolutePath().toString())
+        Path dest = uploadDir.resolve(stored);
+
+        // 실제 파일 저장
+        file.transferTo(dest.toFile());
+
+        // ✅ 체크리스트: DB에 저장 경로 기록
+        MealImage saved = MealImage.builder()
+                .originalFileName(original)
+                .storedFileName(stored)
+                .storedPath(dest.toAbsolutePath().toString())
                 .uploader(uploader)
                 .build();
 
-        return repository.save(image);
+        return repository.save(saved);
     }
 }

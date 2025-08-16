@@ -16,11 +16,11 @@ public class ImageUploadController {
     private final ImageUploadService imageUploadService;
 
     @PostMapping("/upload")
-    public ResponseEntity<MealImage> uploadImage(
+    public ResponseEntity<MealImage> upload(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("uploader") String uploader
+            @RequestParam(value = "uploader", required = false) String uploader
     ) throws Exception {
-        MealImage saved = imageUploadService.uploadImage(file, uploader);
+        MealImage saved = imageUploadService.upload(file, uploader);
         return ResponseEntity.ok(saved);
     }
 }

@@ -5,28 +5,36 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
+@Table(name = "inventory_items")
+@Getter @Setter
+@NoArgsConstructor @AllArgsConstructor @Builder
 public class InventoryItem {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String name;      // 품목명
-    private int quantity;     // 수량
-    private String unit;      // 단위 (ex: 개, 박스)
+    @Column(nullable = false) private String name;
 
-    public void addStock(int count) {
-        this.quantity += count;
+    @Column(nullable = false)
+    private int quantity;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProductStatus status; // ON_SALE / OUT_OF_STOCK
+
+    // 비즈니스 로직: 수량을 지정(set)하고 상태 자동 갱신
+    public void setQuantityAndSyncStatus(int newQty) {
+        this.quantity = Math.max(0, newQty);
+        // ✅ 체크리스트: "재고 수량이 0이 되면 상품 상태를 '품절'로 변경"
+        this.status = (this.quantity == 0) ? ProductStatus.OUT_OF_STOCK : ProductStatus.ON_SALE;
     }
 
-    public void removeStock(int count) {
-        if (this.quantity < count) {
-            throw new IllegalArgumentException("재고 부족");
-        }
-        this.quantity -= count;
+    // 편의 메서드: 증감
+    public void addStock(int delta) {
+        setQuantityAndSyncStatus(this.quantity + delta);
+    }
+
+    public void removeStock(int delta) {
+        setQuantityAndSyncStatus(this.quantity - delta);
     }
 }
